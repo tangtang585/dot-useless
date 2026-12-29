@@ -1,18 +1,15 @@
--- Supabase starter schema for The Million Square.
--- Apply only when ready to build the live purchase backend.
 create table if not exists public.squares (
-  x integer not null check (x >= 0 and x < 1000),
-  y integer not null check (y >= 0 and y < 1000),
-  status text not null default 'available' check (status in ('available','reserved','sold')),
-  display_name text,
-  website_url text,
-  image_url text,
-  country text,
-  order_id text,
-  purchased_at timestamptz,
-  primary key (x, y)
+  id bigint generated always as identity primary key,
+  x integer not null check (x between 0 and 999),
+  y integer not null check (y between 0 and 999),
+  username text not null check (char_length(username) between 1 and 32),
+  color text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+  claim_mode text not null check (claim_mode in ('math','video')),
+  created_at timestamptz not null default now(),
+  constraint squares_unique_coordinate unique (x,y)
 );
-create index if not exists squares_status_idx on public.squares(status);
 alter table public.squares enable row level security;
--- Public read access for the wall only. Writes must go through trusted server code.
-create policy "Anyone can view squares" on public.squares for select using (true);
+drop policy if exists "Anyone can read claimed squares" on public.squares;
+create policy "Anyone can read claimed squares" on public.squares for select to anon, authenticated using (true);
+revoke insert, update, delete on public.squares from anon, authenticated;
+grant select on public.squares to anon, authenticated;

@@ -1,30 +1,41 @@
-# The Million Square
+# dot-useless
 
-A global pixel-wall project: **1,000 × 1,000 = 1,000,000 squares**, listed at **$1 USD per square**.
+A free public wall with **1,000 × 1,000 = 1,000,000 squares**.
 
-## Current status
+- Claim one square for free by answering a math challenge.
+- Each coordinate can only be claimed once (database unique constraint).
+- Everyone can view claimed squares and colors.
+- No checkout, no payments, and no paid square listings.
 
-This repository contains the responsive wall interface and square-selection preview. It is **not accepting payments yet**. Checkout is intentionally disabled until a real backend, payment provider, database, and webhook verification are configured. The preview does not reserve squares or persist sales.
+## Stack
 
-## Features
+- Static HTML canvas frontend
+- Supabase Postgres for shared square state
+- Supabase Edge Function for server-side claim checks
+- Gemini API for AI-assisted math answer checking
 
-- Canvas-based million-square grid (avoids creating one million DOM elements)
-- Pointer/touch square selection
-- $1 USD price calculation
-- Country/region, display name, website, and image fields
-- Responsive layout
+## Setup
 
-## Run
+1. Create a Supabase project.
+2. Run `supabase/schema.sql` in the Supabase SQL editor.
+3. Deploy the Edge Function:
 
-Open `index.html` in a browser, or deploy the repository as a static site.
+   ```sh
+   supabase functions deploy claim-square
+   supabase secrets set GEMINI_API_KEY=YOUR_KEY
+   ```
 
-## Before launch
+   The Supabase runtime provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the function. Never put the service-role key in the browser.
 
-1. Choose a payment provider that can legally serve the seller's country and the intended buyer countries. International card acceptance, taxes, fees, refunds, and currency conversion vary.
-2. Set up a server-side checkout endpoint. Never put secret payment keys in browser code.
-3. Add a database with a unique constraint on each square coordinate (x, y), and atomic reservations to prevent two buyers purchasing the same square.
-4. Confirm payment only from verified provider webhooks; never trust a browser success redirect.
-5. Add image upload/storage, moderation, abuse reporting, privacy/terms/refund policies, and an admin process.
-6. Configure environment secrets on the hosting provider and test successful, failed, duplicate, and refunded payments before launch.
+4. In `index.html`, set `window.DOT_CONFIG.supabaseUrl` and `supabaseAnonKey` to your project's URL and public anon key.
+5. Host the repository as a static site (GitHub Pages, Vercel, or another static host).
 
-The full board represents a theoretical gross total of $1,000,000 if all one million squares sell at the listed price, before fees, taxes, refunds, and other costs.
+## Video route
+
+The UI has a configurable one-hour video slot, but the current Edge Function deliberately rejects video claims. A browser's `ended` event can be faked, so it is not proof that a person watched the whole video. Add a trusted server-side video/ad provider callback before enabling this route. Do not label a user-uploaded video as a paid ad unless it actually is one.
+
+## Important limitations
+
+- Math claims are checked by Gemini in the Edge Function. Set `GEMINI_API_KEY` as a Supabase secret; without it, math claims are disabled.
+- The current challenge is generated in the browser. For a hardened public launch, move challenge generation and challenge IDs server-side, add rate limiting, and add moderation/reporting for display names.
+- This repo contains source and setup instructions; it is not deployed or live until Supabase and hosting are configured.
