@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Million Square — Own a piece of the internet</title>
+<meta name="description" content="One million tiny squares. One dollar each. Claim your spot on the global wall.">
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111827;--muted:#9ca3af;--line:#263244;--accent:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17203a 0,#080b12 55%);color:#f8fafc;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:36px 20px}.hero{text-align:center;padding:28px 0 22px}.eyebrow{color:#a78bfa;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(38px,7vw,68px);line-height:1.02;margin:12px 0}h1 span{color:#a78bfa}.sub{color:#cbd5e1;max-width:620px;margin:0 auto 22px}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.stat{background:#111827;border:1px solid var(--line);padding:10px 16px;border-radius:14px}.stat b{font-size:20px;display:block}.stat small{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:18px;align-items:start}.board,.side{background:#101725;border:1px solid var(--line);border-radius:18px;padding:16px}.boardtop{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.boardtop strong{font-size:17px}.hint{color:var(--muted);font-size:12px}
+.viewport{overflow:auto;background:#080d17;border:1px solid #334155;border-radius:12px;max-height:560px;touch-action:pan-x pan-y}canvas{display:block;width:100%;min-width:500px;image-rendering:pixelated;cursor:crosshair}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:#334155}.dot.sel{background:#a78bfa}.dot.sold{background:#f59e0b}
+.side h2{margin:2px 0 12px;font-size:19px}.price{font-size:32px;font-weight:800}.muted{color:var(--muted);font-size:13px}.field{margin:13px 0}.field label{display:block;font-size:12px;color:#cbd5e1;margin-bottom:5px}.field input,.field select{width:100%;background:#0b1220;border:1px solid #334155;color:white;border-radius:9px;padding:11px;font:inherit}
+button{width:100%;border:0;border-radius:10px;padding:12px 14px;background:var(--accent);color:white;font-weight:750;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.notice{margin-top:12px;padding:11px;background:#201a35;border:1px solid #493777;border-radius:10px;color:#ddd6fe;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{order:-1}.viewport{max-height:390px}}
+</style></head>
+<body><main>
+<header class="hero"><div class="eyebrow">A tiny spot. A giant wall.</div><h1>The Million <span>Square</span></h1><p class="sub">One million squares. One dollar each. Pick a spot on the wall and make it yours.</p>
+<div class="stats"><div class="stat"><b>1,000,000</b><small>total squares</small></div><div class="stat"><b>$1 USD</b><small>per square</small></div><div class="stat"><b id="remaining">1,000,000</b><small>available (live sales not connected)</small></div></div></header>
+<section class="layout"><div class="board"><div class="boardtop"><strong>Explore the wall</strong><span class="hint">Tap or drag to select · zoom with browser controls</span></div><div class="viewport"><canvas id="wall" width="1000" height="1000" aria-label="One million square selection grid"></canvas></div><div class="legend"><span><i class="dot"></i>Available</span><span><i class="dot sel"></i>Your selection</span><span><i class="dot sold"></i>Sold (live data not connected)</span></div></div>
+<aside class="side"><h2>Your squares</h2><div class="price" id="total">$0.00</div><p class="muted"><span id="count">0</span> squares selected · $1 USD each</p>
+<div class="field"><label for="country">Country / region</label><select id="country"><option value="">Choose country</option><option>Thailand</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Australia</option><option>India</option><option>Japan</option><option>Other</option></select></div>
+<div class="field"><label for="name">Display name</label><input id="name" maxlength="40" placeholder="Your name or brand"></div>
+<div class="field"><label for="link">Website link (optional)</label><input id="link" type="url" placeholder="https://example.com"></div>
+<div class="field"><label for="image">Image URL (optional)</label><input id="image" type="url" placeholder="https://..."></div>
+<button id="checkout" disabled>Checkout unavailable</button><div class="notice">Preview build: live payments, reservations, and sold-square syncing are not connected yet. No payment will be taken.</div>
+</aside></section><footer>Built for the whole world · Prices shown in USD · One square = one pixel-sized spot</footer></main>
+<script>
+const canvas=document.getElementById('wall'),ctx=canvas.getContext('2d',{alpha:false}),selected=new Set();let dragging=false,last=-1;
+ctx.fillStyle='#263244';ctx.fillRect(0,0,1000,1000);
+function draw(){ctx.fillStyle='#263244';ctx.fillRect(0,0,1000,1000);for(const n of selected){ctx.fillStyle='#a78bfa';ctx.fillRect(n%1000,Math.floor(n/1000),1,1)}}
+function pick(e){const r=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(999,Math.floor((e.clientX-r.left)/r.width*1000))),y=Math.max(0,Math.min(999,Math.floor((e.clientY-r.top)/r.height*1000))),n=y*1000+x;if(n===last)return;last=n;if(!selected.has(n)&&selected.size<10000)selected.add(n);draw();document.getElementById('count').textContent=selected.size;document.getElementById('total').textContent='$'+selected.size.toFixed(2)}
+canvas.addEventListener('pointerdown',e=>{dragging=true;last=-1;canvas.setPointerCapture(e.pointerId);pick(e)});canvas.addEventListener('pointermove',e=>{if(dragging)pick(e)});canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+document.getElementById('checkout').addEventListener('click',()=>alert('Payments are not configured yet. No charge has been made.'));
+</script></body></html>
